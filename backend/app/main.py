@@ -1,6 +1,8 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes import publications
+
 app = FastAPI(
     title="Atlas API",
     description="Knowledge Intelligence Platform",
@@ -15,6 +17,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(publications.router)
 
 
 @app.get("/")
