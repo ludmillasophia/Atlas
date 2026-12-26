@@ -1,24 +1,28 @@
 ﻿# ATLAS - Knowledge Intelligence Platform
 
+![Tela de busca do ATLAS](docs/screenshot.png)
+
 ## Português
 
-Plataforma para descobrir literatura científica e conectar publicações, autores e conceitos.
+Plataforma para descobrir publicações científicas, usando dados da [OpenAlex](https://openalex.org).
 
-**Status:** em desenvolvimento. Hoje há a estrutura inicial do frontend e uma API com health check.
+**Já funciona:** busca por assunto, cartões com autores, ano, fonte e citações, indicação de acesso aberto, paginação e status da API.
 
-**Planejado:** busca via OpenAlex, filtros, biblioteca de publicações salvas, interface em português e inglês, busca semântica e mapa de conhecimento.
+**Planejado:** filtros, página de detalhes, biblioteca de salvos, interface em inglês, busca semântica e mapa de conhecimento.
 
 ## English
 
-A platform to discover scientific literature and connect publications, authors and concepts.
+A platform to discover scientific publications, powered by [OpenAlex](https://openalex.org) data. The interface is currently in Portuguese.
 
-**Status:** in development. It currently has the initial frontend setup and an API with a health check.
+**Working:** topic search, result cards with authors, year, source and citations, open access label, pagination and API status.
 
-**Planned:** OpenAlex search, filters, saved publications library, Portuguese and English interface, semantic search and knowledge map.
+**Planned:** filters, details page, saved library, English interface, semantic search and knowledge map.
 
-## Stack
+## Arquitetura / Architecture
 
-React, TypeScript, Vite, Python, FastAPI
+React + TypeScript (Vite) → FastAPI (Python) → OpenAlex API
+
+A chave da API fica somente no backend. / The API key stays on the backend only.
 
 ## Como executar / How to run (Windows PowerShell)
 
@@ -29,6 +33,7 @@ cd backend
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env   # preencha / fill in OPENALEX_API_KEY
 python -m uvicorn app.main:app --reload
 ```
 
