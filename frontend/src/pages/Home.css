@@ -1,0 +1,4 @@
+﻿.home { margin: auto; padding: 32px 16px; }
+.status { font-weight: 600; }
+.status-online { color: #2e9e5b; }
+.status-offline { color: #d64545; }
