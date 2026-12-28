@@ -14,3 +14,10 @@ export type SearchResult = {
   page: number
   results: Publication[]
 }
+
+export type PublicationDetail = Publication & {
+  abstract: string | null
+  topics: { name: string; score: number }[]
+  keywords: string[]
+  references_count: number
+}

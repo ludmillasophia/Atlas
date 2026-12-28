@@ -1,4 +1,4 @@
-﻿import type { SearchResult } from '../types/publication'
+﻿import type { PublicationDetail, SearchResult } from '../types/publication'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
 
@@ -7,6 +7,9 @@ export type Filters = {
   yearTo: string
   openAccess: boolean
 }
+
+// Guarda as buscas já feitas, para "Voltar" mostrar os resultados na hora
+const cache = new Map<string, SearchResult>()
 
 export async function searchPublications(
   query: string,
@@ -18,7 +21,20 @@ export async function searchPublications(
   if (filters.yearTo) params.set('year_to', filters.yearTo)
   if (filters.openAccess) params.set('open_access', 'true')
 
-  const response = await fetch(`${API_URL}/api/v1/publications?${params}`)
+  const key = params.toString()
+  const saved = cache.get(key)
+  if (saved) return saved
+
+  const response = await fetch(`${API_URL}/api/v1/publications?${key}`)
   if (!response.ok) throw new Error('Falha na busca')
+  const data: SearchResult = await response.json()
+  cache.set(key, data)
+  return data
+}
+
+export async function getPublication(id: string): Promise<PublicationDetail> {
+  const response = await fetch(`${API_URL}/api/v1/publications/${id}`)
+  if (response.status === 404) throw new Error('Publicação não encontrada.')
+  if (!response.ok) throw new Error('Não foi possível carregar a publicação.')
   return response.json()
 }
