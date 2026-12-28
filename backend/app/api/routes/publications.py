@@ -1,10 +1,18 @@
-﻿import httpx
-from fastapi import APIRouter, HTTPException, Query
+﻿import logging
 
-from app.integrations.openalex import search_works
-from app.schemas.publication import SearchResult
+import httpx
+from fastapi import APIRouter, HTTPException, Path, Query
+
+from app.integrations.openalex import get_work, search_works
+from app.schemas.publication import PublicationDetail, SearchResult
 
 router = APIRouter(prefix="/api/v1/publications", tags=["publications"])
+logger = logging.getLogger("uvicorn.error")
+
+
+def openalex_error(error: httpx.HTTPError) -> HTTPException:
+    logger.warning("Falha na OpenAlex: %s", error)
+    return HTTPException(status_code=502, detail="Falha ao consultar a OpenAlex")
 
 
 @router.get("", response_model=SearchResult)
@@ -19,5 +27,17 @@ async def search_publications(
         raise HTTPException(status_code=422, detail="Intervalo de anos inválido")
     try:
         return await search_works(q, page, year_from, year_to, open_access)
-    except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="Falha ao consultar a OpenAlex")
+    except httpx.HTTPError as error:
+        raise openalex_error(error)
+
+
+@router.get("/{work_id}", response_model=PublicationDetail)
+async def publication_detail(work_id: str = Path(pattern=r"^W\d+$")):
+    try:
+        return await get_work(work_id)
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Publicação não encontrada")
+        raise openalex_error(error)
+    except httpx.HTTPError as error:
+        raise openalex_error(error)

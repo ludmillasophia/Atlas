@@ -1,9 +1,15 @@
 ﻿import httpx
 
 from app.core.config import OPENALEX_API_KEY
-from app.schemas.publication import Publication, SearchResult
+from app.schemas.publication import Publication, PublicationDetail, SearchResult, Topic
 
 OPENALEX_URL = "https://api.openalex.org/works"
+
+
+def auth_headers() -> dict:
+    if not OPENALEX_API_KEY:
+        return {}
+    return {"Authorization": f"Bearer {OPENALEX_API_KEY}"}
 
 
 def to_publication(item: dict) -> Publication:
@@ -21,6 +27,27 @@ def to_publication(item: dict) -> Publication:
         cited_by_count=item.get("cited_by_count", 0),
         doi=item.get("doi"),
         is_open_access=(item.get("open_access") or {}).get("is_oa", False),
+    )
+
+
+def rebuild_abstract(index: dict | None) -> str | None:
+    """A OpenAlex entrega o resumo como {palavra: [posições]}."""
+    if not index:
+        return None
+    words = sorted((pos, word) for word, positions in index.items() for pos in positions)
+    return " ".join(word for _, word in words)
+
+
+def to_detail(item: dict) -> PublicationDetail:
+    return PublicationDetail(
+        **to_publication(item).model_dump(),
+        abstract=rebuild_abstract(item.get("abstract_inverted_index")),
+        topics=[
+            Topic(name=t["display_name"], score=t.get("score", 0))
+            for t in item.get("topics") or []
+        ],
+        keywords=[k["display_name"] for k in item.get("keywords") or []],
+        references_count=len(item.get("referenced_works") or []),
     )
 
 
@@ -42,17 +69,13 @@ async def search_works(
     year_to: int | None = None,
     open_access: bool = False,
 ) -> SearchResult:
-    headers = {}
-    if OPENALEX_API_KEY:
-        headers["Authorization"] = f"Bearer {OPENALEX_API_KEY}"
-
     params = {"search": query, "page": page, "per_page": 10}
     filters = build_filter(year_from, year_to, open_access)
     if filters:
         params["filter"] = filters
 
     async with httpx.AsyncClient(timeout=15) as client:
-        response = await client.get(OPENALEX_URL, params=params, headers=headers)
+        response = await client.get(OPENALEX_URL, params=params, headers=auth_headers())
         response.raise_for_status()
         data = response.json()
 
@@ -61,3 +84,10 @@ async def search_works(
         page=page,
         results=[to_publication(item) for item in data["results"]],
     )
+
+
+async def get_work(work_id: str) -> PublicationDetail:
+    async with httpx.AsyncClient(timeout=15, follow_redirects=True) as client:
+        response = await client.get(f"{OPENALEX_URL}/{work_id}", headers=auth_headers())
+        response.raise_for_status()
+        return to_detail(response.json())
