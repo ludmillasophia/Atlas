@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from 'react'
 import PublicationCard from '../components/common/PublicationCard'
 import { checkHealth } from '../services/health'
-import { searchPublications } from '../services/publications'
+import { searchPublications, type Filters } from '../services/publications'
 import type { SearchResult } from '../types/publication'
 import './Home.css'
 
@@ -13,10 +13,13 @@ const messages: Record<Status, string> = {
   offline: 'API fora do ar',
 }
 
+const noFilters: Filters = { yearFrom: '', yearTo: '', openAccess: false }
+
 export default function Home() {
   const [status, setStatus] = useState<Status>('checking')
   const [query, setQuery] = useState('')
-  const [term, setTerm] = useState('')
+  const [filters, setFilters] = useState<Filters>(noFilters)
+  const [applied, setApplied] = useState({ term: '', filters: noFilters })
   const [data, setData] = useState<SearchResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -25,13 +28,18 @@ export default function Home() {
     checkHealth().then((ok) => setStatus(ok ? 'online' : 'offline'))
   }, [])
 
-  async function search(text: string, page: number) {
-    if (text.length < 2 || loading) return
-    setTerm(text)
+  async function search(term: string, page: number, active: Filters) {
+    if (term.length < 2 || loading) return
+    if (active.yearFrom && active.yearTo && Number(active.yearFrom) > Number(active.yearTo)) {
+      setData(null)
+      setError('O ano inicial deve ser menor ou igual ao ano final.')
+      return
+    }
+    setApplied({ term, filters: active })
     setLoading(true)
     setError('')
     try {
-      setData(await searchPublications(text, page))
+      setData(await searchPublications(term, page, active))
     } catch {
       setData(null)
       setError('Não foi possível buscar. Tente novamente.')
@@ -49,25 +57,57 @@ export default function Home() {
       </p>
 
       <form
-        className="search"
         onSubmit={(event) => {
           event.preventDefault()
-          search(query.trim(), 1)
+          search(query.trim(), 1, filters)
         }}
       >
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Ex.: machine learning"
-          aria-label="Buscar publicações"
-          minLength={2}
-          maxLength={200}
-          required
-        />
-        <button type="submit" disabled={loading}>
-          Buscar
-        </button>
+        <div className="search">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Ex.: machine learning"
+            aria-label="Buscar publicações"
+            minLength={2}
+            maxLength={200}
+            required
+          />
+          <button type="submit" disabled={loading}>
+            Buscar
+          </button>
+        </div>
+
+        <div className="filters">
+          <label>
+            Ano inicial{' '}
+            <input
+              type="number"
+              min={1500}
+              max={2100}
+              value={filters.yearFrom}
+              onChange={(event) => setFilters({ ...filters, yearFrom: event.target.value })}
+            />
+          </label>
+          <label>
+            Ano final{' '}
+            <input
+              type="number"
+              min={1500}
+              max={2100}
+              value={filters.yearTo}
+              onChange={(event) => setFilters({ ...filters, yearTo: event.target.value })}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={filters.openAccess}
+              onChange={(event) => setFilters({ ...filters, openAccess: event.target.checked })}
+            />{' '}
+            Somente acesso aberto
+          </label>
+        </div>
       </form>
 
       {loading && <p role="status">Buscando...</p>}
@@ -85,13 +125,16 @@ export default function Home() {
           ))}
           {data.total > 10 && (
             <nav className="pages">
-              <button disabled={data.page === 1} onClick={() => search(term, data.page - 1)}>
+              <button
+                disabled={data.page === 1}
+                onClick={() => search(applied.term, data.page - 1, applied.filters)}
+              >
                 Anterior
               </button>
               <span>Página {data.page}</span>
               <button
                 disabled={data.page >= Math.min(500, Math.ceil(data.total / 10))}
-                onClick={() => search(term, data.page + 1)}
+                onClick={() => search(applied.term, data.page + 1, applied.filters)}
               >
                 Próxima
               </button>

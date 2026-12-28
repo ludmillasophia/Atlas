@@ -24,11 +24,32 @@ def to_publication(item: dict) -> Publication:
     )
 
 
-async def search_works(query: str, page: int) -> SearchResult:
+def build_filter(year_from: int | None, year_to: int | None, open_access: bool) -> str:
+    filters = []
+    if year_from:
+        filters.append(f"from_publication_date:{year_from}-01-01")
+    if year_to:
+        filters.append(f"to_publication_date:{year_to}-12-31")
+    if open_access:
+        filters.append("open_access.is_oa:true")
+    return ",".join(filters)
+
+
+async def search_works(
+    query: str,
+    page: int,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    open_access: bool = False,
+) -> SearchResult:
     headers = {}
     if OPENALEX_API_KEY:
         headers["Authorization"] = f"Bearer {OPENALEX_API_KEY}"
+
     params = {"search": query, "page": page, "per_page": 10}
+    filters = build_filter(year_from, year_to, open_access)
+    if filters:
+        params["filter"] = filters
 
     async with httpx.AsyncClient(timeout=15) as client:
         response = await client.get(OPENALEX_URL, params=params, headers=headers)

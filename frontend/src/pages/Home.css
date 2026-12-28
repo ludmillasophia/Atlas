@@ -2,8 +2,10 @@
 .status { font-weight: 600; }
 .status-online { color: #2e9e5b; }
 .status-offline { color: #d64545; }
-.search { display: flex; gap: 8px; margin: 24px 0; }
+.search { display: flex; gap: 8px; margin: 24px 0 12px; }
 .search input { flex: 1; min-width: 0; padding: 12px; font: inherit; }
+.filters { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-bottom: 24px; }
+.filters input[type='number'] { width: 6em; padding: 4px; font: inherit; }
 .home button { padding: 8px 16px; font: inherit; cursor: pointer; }
 .home button:disabled { opacity: 0.5; cursor: default; }
 .card { text-align: left; border: 1px solid var(--border, #444); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
