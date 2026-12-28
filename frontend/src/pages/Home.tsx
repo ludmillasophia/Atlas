@@ -5,6 +5,7 @@ import { checkHealth } from '../services/health'
 import { searchPublications, type Filters } from '../services/publications'
 import { readSearch, toUrl, type Search } from '../services/searchUrl'
 import type { SearchResult } from '../types/publication'
+import SortSelect from '../components/common/SortSelect'
 import './Home.css'
 
 const noFilters: Filters = { yearFrom: '', yearTo: '', openAccess: false }
@@ -177,6 +178,7 @@ export default function Home() {
           {error && <p className="error" role="alert">{error}</p>}
           {!formError && search && data && (
             <>
+              <SortSelect />
               <p className="count">
                 {data.total === 0
                   ? 'Nenhum resultado. Tente outro termo ou remova os filtros.'
@@ -209,3 +211,4 @@ export default function Home() {
     </main>
   )
 }
+

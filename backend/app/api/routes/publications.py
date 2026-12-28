@@ -1,4 +1,5 @@
 ﻿import logging
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException, Path, Query
@@ -22,11 +23,12 @@ async def search_publications(
     year_from: int | None = Query(default=None, ge=1500, le=2100),
     year_to: int | None = Query(default=None, ge=1500, le=2100),
     open_access: bool = False,
+    sort: Literal["relevance", "citations", "date"] = "relevance",
 ):
     if year_from and year_to and year_from > year_to:
         raise HTTPException(status_code=422, detail="Intervalo de anos inválido")
     try:
-        return await search_works(q, page, year_from, year_to, open_access)
+        return await search_works(q, page, year_from, year_to, open_access, sort)
     except httpx.HTTPError as error:
         raise openalex_error(error)
 

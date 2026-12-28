@@ -1,11 +1,14 @@
-﻿import type { PublicationDetail, SearchResult } from '../types/publication'
+﻿import type { SearchResult, PublicationDetail } from '../types/publication'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+
+export type Sort = 'relevance' | 'citations' | 'date'
 
 export type Filters = {
   yearFrom: string
   yearTo: string
   openAccess: boolean
+  sort?: Sort
 }
 
 // Guarda as buscas já feitas, para "Voltar" mostrar os resultados na hora
@@ -20,6 +23,7 @@ export async function searchPublications(
   if (filters.yearFrom) params.set('year_from', filters.yearFrom)
   if (filters.yearTo) params.set('year_to', filters.yearTo)
   if (filters.openAccess) params.set('open_access', 'true')
+  if (filters.sort) params.set('sort', filters.sort)
 
   const key = params.toString()
   const saved = cache.get(key)

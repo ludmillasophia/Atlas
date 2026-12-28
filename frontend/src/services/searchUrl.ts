@@ -1,6 +1,10 @@
-﻿import type { Filters } from './publications'
+﻿import type { Filters, Sort } from './publications'
 
 export type Search = { term: string; page: number; filters: Filters }
+
+function readSort(value: string | null): Sort {
+  return value === 'citations' || value === 'date' ? value : 'relevance'
+}
 
 export function readSearch(): Search | null {
   const params = new URLSearchParams(window.location.search)
@@ -13,6 +17,7 @@ export function readSearch(): Search | null {
       yearFrom: params.get('de') ?? '',
       yearTo: params.get('ate') ?? '',
       openAccess: params.get('aberto') === '1',
+      sort: readSort(params.get('ordem')),
     },
   }
 }
@@ -24,5 +29,7 @@ export function toUrl(search: Search | null): string {
   if (search.filters.yearFrom) params.set('de', search.filters.yearFrom)
   if (search.filters.yearTo) params.set('ate', search.filters.yearTo)
   if (search.filters.openAccess) params.set('aberto', '1')
+  const { sort } = search.filters
+  if (sort && sort !== 'relevance') params.set('ordem', sort)
   return `?${params}`
 }

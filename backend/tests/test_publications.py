@@ -59,7 +59,7 @@ def test_search_passes_filters(monkeypatch):
     response = client.get(URL, params={"q": "dados", "year_from": 2020, "open_access": True})
 
     assert response.status_code == 200
-    assert received == ["dados", 1, 2020, None, True]
+    assert received == ["dados", 1, 2020, None, True, "relevance"]
 
 
 def test_search_rejects_invalid_year_range():

@@ -1,9 +1,12 @@
-﻿import httpx
+﻿from datetime import date
+
+import httpx
 
 from app.core.config import OPENALEX_API_KEY
 from app.schemas.publication import Publication, PublicationDetail, SearchResult, Topic
 
 OPENALEX_URL = "https://api.openalex.org/works"
+SORT_OPTIONS = {"citations": "cited_by_count:desc", "date": "publication_date:desc"}
 
 
 def auth_headers() -> dict:
@@ -62,17 +65,39 @@ def build_filter(year_from: int | None, year_to: int | None, open_access: bool) 
     return ",".join(filters)
 
 
+def build_params(
+    query: str,
+    page: int,
+    year_from: int | None,
+    year_to: int | None,
+    open_access: bool,
+    sort: str,
+) -> dict:
+    params = {"search": query, "page": page, "per_page": 10}
+    filters = build_filter(year_from, year_to, open_access)
+
+    # Ordenando por data, exclui registros com data no futuro
+    today = date.today()
+    if sort == "date" and (not year_to or year_to >= today.year):
+        kept = [f for f in filters.split(",") if f and not f.startswith("to_publication_date")]
+        filters = ",".join([*kept, f"to_publication_date:{today.isoformat()}"])
+
+    if filters:
+        params["filter"] = filters
+    if sort in SORT_OPTIONS:
+        params["sort"] = SORT_OPTIONS[sort]
+    return params
+
+
 async def search_works(
     query: str,
     page: int,
     year_from: int | None = None,
     year_to: int | None = None,
     open_access: bool = False,
+    sort: str = "relevance",
 ) -> SearchResult:
-    params = {"search": query, "page": page, "per_page": 10}
-    filters = build_filter(year_from, year_to, open_access)
-    if filters:
-        params["filter"] = filters
+    params = build_params(query, page, year_from, year_to, open_access, sort)
 
     async with httpx.AsyncClient(timeout=15) as client:
         response = await client.get(OPENALEX_URL, params=params, headers=auth_headers())
